@@ -27,6 +27,8 @@
     btnEnvSettings: $('btn-env-settings'),
 
     btnSelectAudio: $('btn-select-audio'),
+    audioPickerTitle: $('audio-picker-title'),
+    audioPickerCta: $('audio-picker-cta'),
     audioEmpty: $('audio-empty'),
     audioSelected: $('audio-selected'),
     audioName: $('audio-name'),
@@ -71,6 +73,7 @@
     resultOutput: $('result-output'),
     resultOutputPath: $('result-output-path'),
     btnOpenOutput: $('btn-open-output'),
+    btnOpenOutputLabel: $('btn-open-output-label'),
 
     logCount: $('log-count'),
     logView: $('log-view'),
@@ -163,7 +166,13 @@
       monitorBusy: false,
       diagnosticsBusy: false,
       logBusy: false,
+      audioBusy: false,
+      outputBusy: false,
+      outputAction: null,
+      logAction: null,
+      settingsAction: null,
     },
+    settingsReturnFocus: null,
     settingsError: '',
     logSettingsError: '',
     settingsTab: 'general',
@@ -313,6 +322,14 @@
     els.logSettingsError.hidden = !runtime.logSettingsError;
   }
 
+  function setButtonBusy(button, busy) {
+    if (!button) return;
+    const active = Boolean(busy);
+    button.setAttribute('aria-busy', active ? 'true' : 'false');
+    if (active) button.dataset.busy = 'true';
+    else delete button.dataset.busy;
+  }
+
   // ---------------------------------------------------------------------------
   // Logs
 
@@ -336,6 +353,7 @@
   function clearLogDom() {
     els.logLines.replaceChildren();
     els.logEmpty.hidden = false;
+    els.logView.dataset.state = 'empty';
     els.logView.scrollTop = 0;
     updateLogCount();
   }
@@ -385,6 +403,7 @@
     }
 
     els.logEmpty.hidden = runtime.logs.length > 0;
+    els.logView.dataset.state = runtime.logs.length > 0 ? 'has-logs' : 'empty';
     updateLogCount();
 
     if (options.forceScroll || nearBottom) {
@@ -478,6 +497,11 @@
   function renderEnvironment(env, locked, active) {
     const status = env.status || 'unchecked';
     els.envBanner.dataset.status = status;
+    if (status === 'error') {
+      els.envDetail.setAttribute('role', 'alert');
+    } else {
+      els.envDetail.removeAttribute('role');
+    }
 
     if (status === 'checking') {
       els.envSummary.textContent = '正在检查本地环境…';
@@ -486,17 +510,18 @@
       els.envSummary.textContent = '本地环境已就绪';
       els.envDetail.textContent = composeEnvDetail(env);
     } else if (status === 'error') {
-      els.envSummary.textContent = '本地环境未就绪';
+      els.envSummary.textContent = '本地环境需要处理';
       els.envDetail.textContent = env.message || '请检查设置中的 Python 解释器与 ffmpeg。';
     } else {
       els.envSummary.textContent = '尚未检查本地环境';
       els.envDetail.textContent = '';
     }
 
-    els.btnEnvRetry.hidden = status === 'ok' || status === 'checking';
-    els.btnEnvRetry.textContent = status === 'unchecked' ? '检查环境' : '重新检查';
-    els.btnEnvRetry.disabled =
-      Boolean(locked || active || runtime.local.envBusy) || status === 'checking';
+    const envBusy = Boolean(runtime.local.envBusy || status === 'checking');
+    els.btnEnvRetry.hidden = status === 'ok' || status === 'checking' || status === 'error';
+    els.btnEnvRetry.textContent = envBusy ? '检查中…' : status === 'unchecked' ? '检查环境' : '重新检查';
+    setButtonBusy(els.btnEnvRetry, envBusy);
+    els.btnEnvRetry.disabled = Boolean(locked || active || envBusy);
 
     els.btnEnvSettings.hidden = status !== 'error';
     els.btnEnvSettings.disabled = !runtime.snapshot;
@@ -514,7 +539,6 @@
     if (!snapshot) {
       els.monitorPanel.hidden = true;
       els.btnMonitorToggle.disabled = true;
-      document.body.dataset.monitorVisible = 'false';
       return;
     }
 
@@ -528,11 +552,9 @@
     els.btnMonitorToggle.setAttribute('aria-label', toggleTitle);
 
     els.monitorPanel.hidden = !enabled;
-    document.body.dataset.monitorVisible = enabled ? 'true' : 'false';
     if (!enabled) return;
 
     const collapsed = Boolean(runtime.monitorCollapsed);
-    document.body.dataset.monitorCollapsed = collapsed ? 'true' : 'false';
     els.monitorPanel.dataset.collapsed = collapsed ? 'true' : 'false';
     els.btnMonitorCollapse.setAttribute('aria-expanded', String(!collapsed));
     const collapseLabel = collapsed ? '展开监控浮框' : '折叠监控浮框';
@@ -621,10 +643,20 @@
 
   function renderAudio(snapshot, locked) {
     const audio = snapshot.audio;
+    const busy = Boolean(runtime.local.audioBusy);
     els.audioEmpty.hidden = Boolean(audio);
     els.audioSelected.hidden = !audio;
-    els.btnSelectAudio.disabled = locked;
-    els.btnChangeAudio.disabled = locked;
+    els.btnSelectAudio.disabled = Boolean(locked || busy);
+    els.btnChangeAudio.disabled = Boolean(locked || busy);
+    setButtonBusy(els.btnSelectAudio, busy);
+    setButtonBusy(els.btnChangeAudio, busy);
+    if (els.audioPickerTitle) {
+      els.audioPickerTitle.textContent = busy ? '正在选择音频…' : '选择音频文件';
+    }
+    if (els.audioPickerCta) {
+      els.audioPickerCta.textContent = busy ? '请稍候…' : '浏览…';
+    }
+    els.btnChangeAudio.textContent = busy ? '正在选择…' : '更换文件';
 
     if (!audio) return;
 
@@ -646,10 +678,17 @@
     const audio = snapshot.audio;
     const output = snapshot.output;
     const outputError = snapshot.outputError || '';
+    const busy = Boolean(runtime.local.outputBusy);
+    const selecting = runtime.local.outputAction === 'select';
+    const resetting = runtime.local.outputAction === 'reset';
 
-    els.btnSelectOutput.disabled = Boolean(locked || !audio);
-    els.btnResetOutput.disabled = Boolean(locked || !audio || !output || output.isDefault);
+    els.btnSelectOutput.disabled = Boolean(locked || !audio || busy);
+    els.btnResetOutput.disabled = Boolean(locked || !audio || !output || output.isDefault || busy);
     els.btnResetOutput.hidden = !audio || !output || output.isDefault;
+    els.btnSelectOutput.textContent = selecting ? '正在选择…' : '更改…';
+    els.btnResetOutput.textContent = resetting ? '正在恢复…' : '恢复默认';
+    setButtonBusy(els.btnSelectOutput, selecting);
+    setButtonBusy(els.btnResetOutput, resetting);
 
     if (output) {
       els.outputPath.dataset.state = 'ready';
@@ -701,18 +740,14 @@
     const selected = models.find((item) => item && item.value === model) || null;
 
     let text = '';
-    let kind = 'none';
     if (model === 'auto') {
-      kind = 'auto';
       text = '自动：根据当前显卡显存与系统内存选择合适模型';
     } else if (selected && typeof selected.vramMiB === 'number' && selected.vramMiB > 0) {
-      kind = 'vram';
       text = `显存占用约 ${formatVramMiB(selected.vramMiB)}（估算）`;
     }
 
     els.modelHint.textContent = text;
     els.modelHint.hidden = !text;
-    els.modelHint.dataset.kind = kind;
   }
 
   function parseSpeakerField(raw) {
@@ -840,9 +875,15 @@
   function renderResultBanner(task, active) {
     const status = task.status || 'idle';
     const terminal = status === 'succeeded' || status === 'failed' || status === 'stopped';
+    const openBusy = Boolean(runtime.local.openBusy);
     els.resultBanner.hidden = !terminal;
+    setButtonBusy(els.btnOpenOutput, openBusy);
+    if (els.btnOpenOutputLabel) {
+      els.btnOpenOutputLabel.textContent = openBusy ? '正在打开…' : '打开输出目录';
+    }
     if (!terminal) {
       els.btnOpenOutput.disabled = true;
+      els.resultMessage.removeAttribute('role');
       return;
     }
 
@@ -885,11 +926,16 @@
 
     els.resultBanner.dataset.tone = tone;
     els.resultTitle.textContent = title;
+    if (tone === 'danger') {
+      els.resultMessage.setAttribute('role', 'alert');
+    } else {
+      els.resultMessage.removeAttribute('role');
+    }
     els.resultMessage.textContent = message;
     els.resultOutput.hidden = !showOutputPath;
     els.resultOutputPath.textContent = showOutputPath ? outputPath : '';
     els.btnOpenOutput.hidden = !showOpen;
-    els.btnOpenOutput.disabled = Boolean(active || runtime.local.openBusy);
+    els.btnOpenOutput.disabled = Boolean(active || openBusy);
   }
 
   function fileBasename(filePath) {
@@ -985,6 +1031,8 @@
         meta = `未完成 · ${count} 段`;
       } else {
         empty = '本次任务未生成解析文本。';
+        tone = 'warning';
+        meta = '未完成';
       }
     } else {
       empty = '转写完成后，解析文本会自动显示在这里。';
@@ -996,12 +1044,19 @@
     runtime.parsedOutputKey = key;
 
     els.parsedOutputMeta.textContent = meta;
+    if (tone === 'error') {
+      els.parsedOutputEmpty.setAttribute('role', 'alert');
+    } else {
+      els.parsedOutputEmpty.removeAttribute('role');
+    }
     els.parsedOutputEmpty.textContent = empty;
     els.parsedOutputEmpty.hidden = !empty;
     els.parsedOutputEmpty.dataset.tone = tone;
     els.parsedOutputText.textContent = text;
     els.parsedOutputText.hidden = !text;
-    els.parsedOutputView.dataset.state = text ? 'text' : 'empty';
+    const viewState = text ? 'text' : active ? 'loading' : 'empty';
+    els.parsedOutputView.dataset.state = viewState;
+    els.parsedOutputView.setAttribute('aria-busy', viewState === 'loading' ? 'true' : 'false');
 
     if (isLive) {
       if (nearBottom) els.parsedOutputView.scrollTop = els.parsedOutputView.scrollHeight;
@@ -1020,6 +1075,7 @@
     }
 
     els.statusPill.dataset.tone = statusInfo.tone;
+    els.statusPill.setAttribute('aria-busy', String(Boolean(active || startingVisual)));
     els.statusLabel.textContent = statusInfo.label;
 
     const showProgress = active || startingVisual;
@@ -1085,15 +1141,19 @@
         speaker.valid
     );
 
+    const starting = Boolean(runtime.local.starting);
+    const stopBusy = Boolean(status === 'stopping' || runtime.local.stopping);
+
     els.btnStart.hidden = Boolean(active);
     els.btnStart.disabled = !canStart;
-    els.btnStartLabel.textContent = runtime.local.starting ? '正在启动…' : '开始转写';
+    setButtonBusy(els.btnStart, starting);
+    els.btnStartLabel.textContent = starting ? '正在启动…' : '开始转写';
 
     els.btnStop.hidden = !active;
     const canStop = status === 'starting' || status === 'running';
     els.btnStop.disabled = Boolean(!canStop || runtime.local.stopping);
-    els.btnStopLabel.textContent =
-      status === 'stopping' || runtime.local.stopping ? '正在停止…' : '停止任务';
+    setButtonBusy(els.btnStop, stopBusy);
+    els.btnStopLabel.textContent = stopBusy ? '正在停止…' : '停止任务';
   }
 
   // ---------------------------------------------------------------------------
@@ -1111,7 +1171,13 @@
   function renderSettingsEnvironment(env) {
     const status = env.status || 'unchecked';
     els.settingsEnvPill.dataset.status = status;
-    els.btnCheckEnv.textContent = status === 'unchecked' ? '检查环境' : '重新检查';
+    const envBusy = Boolean(runtime.local.envBusy || status === 'checking');
+    setButtonBusy(els.btnCheckEnv, envBusy);
+    els.btnCheckEnv.textContent = envBusy
+      ? '检查中…'
+      : status === 'unchecked'
+        ? '检查环境'
+        : '重新检查';
 
     if (status === 'checking') {
       els.settingsEnvPill.textContent = '正在检查…';
@@ -1188,8 +1254,16 @@
     return '–';
   }
 
+  function diagnosticLabel(status) {
+    if (status === 'ok') return '通过';
+    if (status === 'warn') return '警告';
+    if (status === 'fail') return '失败';
+    return '跳过';
+  }
+
   function renderDiagnostics() {
     const busy = Boolean(runtime.local.diagnosticsBusy);
+    setButtonBusy(els.btnRunDiagnostics, busy);
     els.btnRunDiagnostics.textContent = busy ? '正在诊断…' : '一键诊断';
     els.diagnosticsError.textContent = runtime.diagnosticsError;
     els.diagnosticsError.hidden = !runtime.diagnosticsError;
@@ -1231,12 +1305,18 @@
 
       const copy = document.createElement('div');
       copy.className = 'diagnostic-copy';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'diagnostic-title-row';
       const title = document.createElement('strong');
       title.textContent = item.label || item.id || '检查项';
+      const statusLabel = document.createElement('span');
+      statusLabel.className = 'diagnostic-status';
+      statusLabel.textContent = diagnosticLabel(status);
+      titleRow.append(title, statusLabel);
       const detail = document.createElement('p');
       detail.className = 'diagnostic-detail';
       detail.textContent = item.detail || '';
-      copy.append(title, detail);
+      copy.append(titleRow, detail);
 
       if (item.hint) {
         const hint = document.createElement('p');
@@ -1297,6 +1377,8 @@
     if (monitorRow) monitorRow.classList.toggle('is-disabled', runtime.local.monitorBusy);
 
     const logBusy = Boolean(runtime.local.logBusy);
+    const logChoosing = runtime.local.logAction === 'choose';
+    const logResetting = runtime.local.logAction === 'reset';
     const logDir = typeof settings.logDir === 'string' ? settings.logDir : '';
     els.settingsLogDir.textContent = logDir || '未设置';
     els.settingsLogDir.title = logDir;
@@ -1305,9 +1387,13 @@
     els.settingsLogDirBadge.hidden = false;
     els.settingsLogDirBadge.textContent = settings.logDirIsDefault === false ? '自定义' : '默认';
     els.btnChooseLogDir.disabled = logBusy;
+    els.btnChooseLogDir.textContent = logChoosing ? '正在选择…' : '更改…';
+    setButtonBusy(els.btnChooseLogDir, logChoosing);
     const logDirIsDefault = settings.logDirIsDefault !== false;
     els.btnResetLogDir.hidden = logDirIsDefault;
     els.btnResetLogDir.disabled = Boolean(logBusy || logDirIsDefault);
+    els.btnResetLogDir.textContent = logResetting ? '正在恢复…' : '恢复默认';
+    setButtonBusy(els.btnResetLogDir, logResetting);
     const logFile = typeof settings.logFileToday === 'string' ? settings.logFileToday : '';
     els.settingsLogFile.textContent = logFile;
     els.settingsLogFile.title = logFile;
@@ -1344,9 +1430,15 @@
         envStatus === 'checking' ||
         envLocked
     );
+    const settingsChoosing = runtime.local.settingsAction === 'choose';
+    const settingsResetting = runtime.local.settingsAction === 'reset';
     els.btnCheckEnv.disabled = busy;
     els.btnChoosePython.disabled = busy;
+    els.btnChoosePython.textContent = settingsChoosing ? '正在选择…' : '选择 Python…';
+    setButtonBusy(els.btnChoosePython, settingsChoosing);
     els.btnResetPython.disabled = Boolean(busy || !settings.isCustom);
+    els.btnResetPython.textContent = settingsResetting ? '正在恢复…' : '恢复自动检测';
+    setButtonBusy(els.btnResetPython, settingsResetting);
     els.btnRunDiagnostics.disabled = Boolean(busy || runtime.local.diagnosticsBusy);
 
     renderDiagnostics();
@@ -1423,9 +1515,26 @@
     setSettingsError('');
     setLogSettingsError('');
     if (!els.settingsDialog.open) {
+      const active = document.activeElement;
+      runtime.settingsReturnFocus =
+        active && typeof active.focus === 'function' && !els.settingsDialog.contains(active)
+          ? active
+          : null;
       els.settingsDialog.showModal();
     }
     render();
+  }
+
+  function restoreSettingsFocus() {
+    const target = runtime.settingsReturnFocus;
+    runtime.settingsReturnFocus = null;
+    if (target && typeof target.focus === 'function' && document.contains(target)) {
+      target.focus();
+      if (document.activeElement === target) return;
+    }
+    if (els.btnOpenSettings && !els.btnOpenSettings.disabled) {
+      els.btnOpenSettings.focus();
+    }
   }
 
   function closeSettings() {
@@ -1459,13 +1568,25 @@
   // Actions
 
   async function pickAudio() {
-    if (!runtime.snapshot || isTaskActive(runtime.snapshot) || runtime.local.starting) return;
+    if (
+      !runtime.snapshot ||
+      isTaskActive(runtime.snapshot) ||
+      runtime.local.starting ||
+      runtime.local.audioBusy
+    ) {
+      return;
+    }
+    runtime.local.audioBusy = true;
+    render();
     let result;
     try {
       result = await api.selectAudio();
     } catch (error) {
       showToast(`无法选择音频文件：${error && error.message ? error.message : '未知错误'}`, 'error');
       return;
+    } finally {
+      runtime.local.audioBusy = false;
+      render();
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1474,13 +1595,27 @@
   }
 
   async function pickOutputDir() {
-    if (!runtime.snapshot || isTaskActive(runtime.snapshot) || runtime.local.starting) return;
+    if (
+      !runtime.snapshot ||
+      isTaskActive(runtime.snapshot) ||
+      runtime.local.starting ||
+      runtime.local.outputBusy
+    ) {
+      return;
+    }
+    runtime.local.outputBusy = true;
+    runtime.local.outputAction = 'select';
+    render();
     let result;
     try {
       result = await api.selectOutputDir();
     } catch (error) {
       showToast(`无法选择输出目录：${error && error.message ? error.message : '未知错误'}`, 'error');
       return;
+    } finally {
+      runtime.local.outputBusy = false;
+      runtime.local.outputAction = null;
+      render();
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1489,13 +1624,27 @@
   }
 
   async function resetOutputDir() {
-    if (!runtime.snapshot || isTaskActive(runtime.snapshot) || runtime.local.starting) return;
+    if (
+      !runtime.snapshot ||
+      isTaskActive(runtime.snapshot) ||
+      runtime.local.starting ||
+      runtime.local.outputBusy
+    ) {
+      return;
+    }
+    runtime.local.outputBusy = true;
+    runtime.local.outputAction = 'reset';
+    render();
     let result;
     try {
       result = await api.resetOutputDir();
     } catch (error) {
       showToast(`无法恢复默认输出目录：${error && error.message ? error.message : '未知错误'}`, 'error');
       return;
+    } finally {
+      runtime.local.outputBusy = false;
+      runtime.local.outputAction = null;
+      render();
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1686,6 +1835,7 @@
     if (runtime.local.settingsBusy) return;
     setSettingsError('');
     runtime.local.settingsBusy = true;
+    runtime.local.settingsAction = 'choose';
     render();
     try {
       const result = await api.choosePython();
@@ -1697,6 +1847,7 @@
       setSettingsError(`选择 Python 失败：${error && error.message ? error.message : '未知错误'}`);
     } finally {
       runtime.local.settingsBusy = false;
+      runtime.local.settingsAction = null;
       render();
     }
   }
@@ -1705,6 +1856,7 @@
     if (runtime.local.logBusy || !runtime.snapshot) return;
     setLogSettingsError('');
     runtime.local.logBusy = true;
+    runtime.local.logAction = 'choose';
     render();
     let result;
     try {
@@ -1716,6 +1868,7 @@
       };
     } finally {
       runtime.local.logBusy = false;
+      runtime.local.logAction = null;
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1730,6 +1883,7 @@
     if (runtime.local.logBusy || !runtime.snapshot) return;
     setLogSettingsError('');
     runtime.local.logBusy = true;
+    runtime.local.logAction = 'reset';
     render();
     let result;
     try {
@@ -1741,6 +1895,7 @@
       };
     } finally {
       runtime.local.logBusy = false;
+      runtime.local.logAction = null;
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1755,6 +1910,7 @@
     if (runtime.local.logBusy || !runtime.snapshot) return;
     setLogSettingsError('');
     runtime.local.logBusy = true;
+    runtime.local.logAction = 'level';
     els.optLogLevel.disabled = true;
     let result;
     try {
@@ -1766,6 +1922,7 @@
       };
     } finally {
       runtime.local.logBusy = false;
+      runtime.local.logAction = null;
     }
     applyResultState(result);
     if (result && result.ok === false) {
@@ -1780,6 +1937,7 @@
     if (runtime.local.settingsBusy) return;
     setSettingsError('');
     runtime.local.settingsBusy = true;
+    runtime.local.settingsAction = 'reset';
     render();
     try {
       const result = await api.resetPython();
@@ -1791,6 +1949,7 @@
       setSettingsError(`恢复自动检测失败：${error && error.message ? error.message : '未知错误'}`);
     } finally {
       runtime.local.settingsBusy = false;
+      runtime.local.settingsAction = null;
       render();
     }
   }
@@ -1886,13 +2045,27 @@
         selectSettingsTab(tab.dataset.settingsTab);
       });
       tab.addEventListener('keydown', (event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        if (
+          event.key !== 'ArrowLeft' &&
+          event.key !== 'ArrowRight' &&
+          event.key !== 'Home' &&
+          event.key !== 'End'
+        ) {
+          return;
+        }
         const tabs = els.settingsTabs;
         const index = tabs.indexOf(tab);
         if (index < 0) return;
         event.preventDefault();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
-        const next = tabs[(index + delta + tabs.length) % tabs.length];
+        let next;
+        if (event.key === 'Home') {
+          next = tabs[0];
+        } else if (event.key === 'End') {
+          next = tabs[tabs.length - 1];
+        } else {
+          const delta = event.key === 'ArrowRight' ? 1 : -1;
+          next = tabs[(index + delta + tabs.length) % tabs.length];
+        }
         selectSettingsTab(next.dataset.settingsTab);
         next.focus();
       });
@@ -1900,6 +2073,7 @@
     els.settingsDialog.addEventListener('close', () => {
       setSettingsError('');
       setLogSettingsError('');
+      if (!els.settingsDialog.open) restoreSettingsFocus();
     });
     els.settingsDialog.addEventListener('click', (event) => {
       if (event.target === els.settingsDialog) closeSettings();

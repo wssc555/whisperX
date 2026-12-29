@@ -227,11 +227,11 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 880,
+    minWidth: 560,
     minHeight: 640,
     show: false,
     title: 'WhisperX 本地转写',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1115' : '#f3efe7',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1116' : '#f4f2ee',
     autoHideMenuBar: true,
     webPreferences: {
       preload: PRELOAD_PATH,

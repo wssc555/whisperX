@@ -15,31 +15,32 @@
           <svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5v1M7.5 7.5v9M11 4v16M14.5 8v8M18 10v4"/></svg>
         </div>
         <div class="brand-copy">
-          <h1>WhisperX 本地转写</h1>
-          <p>本机音频 · 本地推理 · 不上传</p>
+          <h1>WhisperX Desktop</h1>
+          <p>本地处理 · 音频不复制、不上传</p>
         </div>
       </div>
-      <div class="topbar-actions">
-        <button id="btn-monitor-toggle" class="btn btn-ghost btn-settings btn-monitor-toggle" type="button" aria-pressed="true" title="关闭监控浮框" disabled>
+      <nav class="topbar-actions" aria-label="辅助操作">
+        <button id="btn-monitor-toggle" class="btn btn-ghost btn-topbar btn-monitor-toggle" type="button" aria-pressed="true" aria-label="关闭监控浮框" title="关闭监控浮框" disabled>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 12h3l2.2-5.5 4.2 11 2.6-7 1.7 1.5h3.3"/></svg>
           <span>监控</span>
+          <span class="monitor-state-dot" aria-hidden="true"></span>
         </button>
-        <button id="btn-open-settings" class="btn btn-ghost btn-settings" type="button" aria-haspopup="dialog" disabled>
+        <button id="btn-open-settings" class="btn btn-ghost btn-topbar" type="button" aria-haspopup="dialog" disabled>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h8M16 7h4M4 17h4M12 17h8M4 12h4M12 12h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="10" cy="12" r="2"/></svg>
           <span>设置</span>
         </button>
-      </div>
+      </nav>
     </header>
 
-    <section id="env-banner" class="env-banner" data-status="unchecked" aria-live="polite">
-      <span class="env-dot" aria-hidden="true"></span>
+    <section id="env-banner" class="env-banner" data-status="unchecked" aria-live="polite" aria-label="本地环境状态">
+      <span class="env-icon" aria-hidden="true"></span>
       <div class="env-copy">
         <strong id="env-summary">正在载入…</strong>
         <span id="env-detail" class="env-detail"></span>
       </div>
       <div class="env-actions">
-        <button id="btn-env-retry" class="btn btn-ghost btn-xs" type="button" disabled>检查环境</button>
-        <button id="btn-env-settings" class="btn btn-ghost btn-xs" type="button" disabled>去设置</button>
+        <button id="btn-env-retry" class="btn btn-secondary btn-sm" type="button" disabled>检查环境</button>
+        <button id="btn-env-settings" class="btn btn-secondary btn-sm" type="button" disabled>去设置</button>
       </div>
     </section>
 
@@ -56,10 +57,10 @@
               <svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5v1M7.5 7.5v9M11 4.5v15M14.5 8v8M18 10v4"/></svg>
             </span>
             <span class="picker-copy">
-              <strong>选择音频文件</strong>
+              <strong id="audio-picker-title">选择音频文件</strong>
               <small>支持 MP3、WAV、M4A、FLAC 等常见格式</small>
             </span>
-            <span class="picker-cta" aria-hidden="true">浏览…</span>
+            <span id="audio-picker-cta" class="picker-cta" aria-hidden="true">浏览…</span>
           </button>
         </div>
 
@@ -81,7 +82,7 @@
           <button id="btn-change-audio" class="btn btn-secondary btn-sm" type="button" disabled>更换文件</button>
         </div>
 
-        <div class="options-grid">
+        <div class="options-grid" role="group" aria-label="常用转写选项">
           <label class="field field-language">
             <span class="field-label">语言</span>
             <select id="opt-language" disabled></select>
@@ -99,66 +100,75 @@
             <span class="field-label">输出格式</span>
             <select id="opt-format" disabled></select>
           </label>
-          <div class="field field-output">
-            <span class="field-label">输出目录</span>
-            <div class="output-row">
-              <div id="output-path" class="output-path" data-state="empty" title="选择音频后自动使用其所在目录">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
-                <span id="output-path-text" class="output-path-text">选择音频后自动使用其所在目录</span>
-                <span id="output-badge" class="badge" hidden>默认</span>
-              </div>
-              <button id="btn-select-output" class="btn btn-secondary btn-sm" type="button" disabled>更改…</button>
-              <button id="btn-reset-output" class="btn btn-ghost btn-sm" type="button" disabled hidden>恢复默认</button>
+        </div>
+
+        <div class="field field-output">
+          <span class="field-label">输出目录</span>
+          <div class="output-row">
+            <div id="output-path" class="output-path" data-state="empty" title="选择音频后自动使用其所在目录">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+              <span id="output-path-text" class="output-path-text">选择音频后自动使用其所在目录</span>
+              <span id="output-badge" class="badge" hidden>默认</span>
             </div>
-            <p id="output-error" class="field-error" role="alert" hidden></p>
+            <button id="btn-select-output" class="btn btn-secondary btn-sm" type="button" disabled>更改…</button>
+            <button id="btn-reset-output" class="btn btn-ghost btn-sm" type="button" disabled hidden>恢复默认</button>
           </div>
+          <p id="output-error" class="field-error" role="alert" hidden></p>
         </div>
 
-        <div class="fast-align-block">
-          <label class="switch-row" for="opt-fast-align">
-            <span class="switch">
-              <input type="checkbox" id="opt-fast-align" disabled>
-              <span class="switch-track" aria-hidden="true"></span>
-            </span>
-            <span class="switch-copy">
-              <strong>加速强制对齐</strong>
-              <small>启用 Numba JIT 加速强制对齐（长音频最高提速 30×–100×）；需要 Python 环境已安装 numba，未安装时自动回退到 PyTorch。</small>
-            </span>
-          </label>
-        </div>
+        <details class="advanced-options">
+          <summary>
+            <span class="advanced-title">高级选项</span>
+            <span class="advanced-hint">说话人分离 · 加速强制对齐</span>
+          </summary>
+          <div class="advanced-body">
+            <div class="fast-align-block">
+              <label class="switch-row" for="opt-fast-align">
+                <span class="switch">
+                  <input type="checkbox" id="opt-fast-align" disabled>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </span>
+                <span class="switch-copy">
+                  <strong>加速强制对齐</strong>
+                  <small>启用 Numba JIT 加速强制对齐（长音频最高提速 30×–100×）；需要 Python 环境已安装 numba，未安装时自动回退到 PyTorch。</small>
+                </span>
+              </label>
+            </div>
 
-        <div class="diarize-block">
-          <label class="switch-row" for="opt-diarize">
-            <span class="switch">
-              <input type="checkbox" id="opt-diarize" disabled>
-              <span class="switch-track" aria-hidden="true"></span>
-            </span>
-            <span class="switch-copy">
-              <strong>说话人分离</strong>
-              <small>识别不同说话人并标注；需要本机已配置 Hugging Face 访问令牌（如 HF_TOKEN）。</small>
-            </span>
-          </label>
-          <div id="speaker-settings" class="speaker-grid" hidden>
-            <label class="field field-compact">
-              <span class="field-label">最少说话人数</span>
-              <input id="opt-min-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
-            </label>
-            <label class="field field-compact">
-              <span class="field-label">最多说话人数</span>
-              <input id="opt-max-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
-            </label>
-            <p id="speaker-error" class="field-error" role="alert" hidden></p>
+            <div class="diarize-block">
+              <label class="switch-row" for="opt-diarize">
+                <span class="switch">
+                  <input type="checkbox" id="opt-diarize" disabled>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </span>
+                <span class="switch-copy">
+                  <strong>说话人分离</strong>
+                  <small>识别不同说话人并标注；需要本机已配置 Hugging Face 访问令牌（如 HF_TOKEN）。</small>
+                </span>
+              </label>
+              <div id="speaker-settings" class="speaker-grid" hidden>
+                <label class="field field-compact">
+                  <span class="field-label">最少说话人数</span>
+                  <input id="opt-min-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
+                </label>
+                <label class="field field-compact">
+                  <span class="field-label">最多说话人数</span>
+                  <input id="opt-max-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
+                </label>
+                <p id="speaker-error" class="field-error" role="alert" hidden></p>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
 
         <div class="action-bar">
-          <p id="start-hint" class="action-hint">正在载入界面…</p>
+          <p id="start-hint" class="action-hint" aria-live="polite">正在载入界面…</p>
           <div class="action-buttons">
-            <button id="btn-stop" class="btn btn-danger-soft" type="button" hidden disabled>
+            <button id="btn-stop" class="btn btn-danger-soft btn-action" type="button" hidden disabled>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg>
               <span id="btn-stop-label">停止任务</span>
             </button>
-            <button id="btn-start" class="btn btn-primary btn-start" type="button" disabled>
+            <button id="btn-start" class="btn btn-primary btn-action btn-start" type="button" aria-describedby="start-hint" disabled>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></svg>
               <span id="btn-start-label">开始转写</span>
             </button>
@@ -171,18 +181,18 @@
           <div class="run-head-left">
             <h2 id="run-title">运行状态</h2>
             <span id="status-pill" class="status-pill" data-tone="neutral" aria-live="polite">
-              <span class="status-dot" aria-hidden="true"></span>
+              <span class="status-icon" aria-hidden="true"></span>
               <span id="status-label">等待选择音频</span>
             </span>
           </div>
           <span id="task-elapsed" class="task-elapsed" hidden></span>
         </div>
 
-        <div id="progress" class="progress" role="progressbar" aria-label="转写任务进行中" aria-valuemin="0" aria-valuemax="100" data-mode="indeterminate" hidden>
+        <div id="progress" class="progress" role="progressbar" aria-label="转写任务进行中" aria-valuemin="0" aria-valuemax="100" data-mode="indeterminate" data-tone="accent" hidden>
           <div class="progress-bar"></div>
         </div>
 
-        <div id="result-banner" class="result-banner" data-tone="success" hidden>
+        <div id="result-banner" class="result-banner" data-tone="success" aria-live="polite" hidden>
           <div class="result-icon" aria-hidden="true">
             <span class="result-icon-glyph result-icon-success">
               <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
@@ -205,7 +215,7 @@
           </div>
           <button id="btn-open-output" class="btn btn-secondary btn-sm" type="button" hidden>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
-            <span>打开输出目录</span>
+            <span id="btn-open-output-label">打开输出目录</span>
           </button>
         </div>
 
@@ -214,20 +224,22 @@
             <h3 id="parsed-output-title">解析输出</h3>
             <span id="parsed-output-meta" class="parsed-output-meta"></span>
           </div>
-          <div id="parsed-output-view" class="parsed-output-view" role="region" aria-label="解析输出文本" tabindex="0">
+          <div id="parsed-output-view" class="parsed-output-view" role="region" aria-label="解析输出文本" tabindex="0" data-state="empty">
             <p id="parsed-output-empty" class="parsed-output-empty"></p>
             <div id="parsed-output-text" class="parsed-output-text" hidden></div>
           </div>
         </section>
 
-        <div class="log-head">
-          <span>运行日志</span>
-          <span id="log-count" class="log-count">0 行</span>
-        </div>
-        <div id="log-view" class="log-view" role="log" aria-label="WhisperX 运行日志" aria-live="off" tabindex="0">
-          <div id="log-empty" class="log-empty">任务启动后，WhisperX 的输出会实时显示在这里。</div>
-          <div id="log-lines" class="log-lines"></div>
-        </div>
+        <section class="log-section" aria-labelledby="log-title">
+          <div class="log-head">
+            <h3 id="log-title">运行日志</h3>
+            <span id="log-count" class="log-count">0 行</span>
+          </div>
+          <div id="log-view" class="log-view" role="log" aria-label="WhisperX 运行日志" aria-live="off" tabindex="0">
+            <div id="log-empty" class="log-empty">任务启动后，WhisperX 的输出会实时显示在这里。</div>
+            <div id="log-lines" class="log-lines"></div>
+          </div>
+        </section>
       </section>
     </main>
 
@@ -343,7 +355,7 @@
         <div class="env-card">
           <div class="env-card-head">
             <strong id="settings-env-pill" class="env-status-text" data-status="unchecked">尚未检查</strong>
-            <button id="btn-check-env" class="btn btn-ghost btn-xs" type="button" disabled>重新检查</button>
+            <button id="btn-check-env" class="btn btn-secondary btn-sm" type="button" disabled>重新检查</button>
           </div>
           <ul class="env-checks">
             <li id="env-check-python" class="env-check" data-state="pending">

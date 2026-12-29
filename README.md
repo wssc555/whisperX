@@ -222,6 +222,13 @@ print(result["segments"]) # segments are now assigned speaker IDs
 
 ## Changelog 📝
 
+### 2026-12-30
+
+- Redesigned the Electron renderer as a local transcription workbench: 4px spacing and typography tokens, single-surface cards without background glow, responsive single-column / two-column workspace at 1280px, four / two / one-column option grids at the 840px and 560px breakpoints, 44px minimum hit targets, and `prefers-reduced-motion` support.
+- Reorganized the main window around audio selection, common options with collapsible advanced options, a single primary start/stop action, run status and result banner, parsed output, and the run log, with independent scrolling for long content.
+- Improved accessibility with visible focus rings, icons and text alongside status colors, keyboard tab navigation (arrow, Home, End), Esc close with focus restoration, `aria-busy` on async actions, and `role="alert"` for errors.
+- Fixed busy states so only the triggered action shows its loading label and spinner, and lowered the minimum window width so the 840px and 560px layouts are reachable.
+
 ### 2026-12-29
 
 - Added an Electron desktop UI (`electron/`) for local transcription that selects audio through the native file dialog, configures common transcription options, and runs the existing WhisperX CLI as a local subprocess without uploading or copying audio.
