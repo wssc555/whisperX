@@ -160,6 +160,7 @@ def align(
     print_progress: bool = False,
     combined_progress: bool = False,
     progress_callback: ProgressCallback = None,
+    fast_align: bool = True,
 ) -> AlignedTranscriptionResult:
     """
     Align phoneme recognition predictions to known transcription.
@@ -323,8 +324,8 @@ def align(
         else:
             tokens = [model_dictionary[c] for c in text_clean]
 
-        trellis = get_trellis(emission, tokens, blank_id)
-        path = backtrack(trellis, emission, tokens, blank_id)
+        trellis = get_trellis(emission, tokens, blank_id, fast_align=fast_align)
+        path = backtrack(trellis, emission, tokens, blank_id, fast_align=fast_align)
 
         if path is None:
             logger.warning(f'Failed to align segment ("{segment["text"]}"): backtrack failed, resorting to original')
@@ -545,8 +546,8 @@ if _HAS_NUMBA:
         return path_tok[:n][::-1].copy(), path_time[:n][::-1].copy(), path_score[:n][::-1].copy(), ok
 
 
-def get_trellis(emission, tokens, blank_id=0):
-    if _HAS_NUMBA:
+def get_trellis(emission, tokens, blank_id=0, fast_align=True):
+    if fast_align and _HAS_NUMBA:
         emission_np = emission.detach().cpu().numpy().astype(np.float32)
         tokens_np = np.asarray(tokens, dtype=np.int64)
         trellis_np = _get_trellis_core(emission_np, tokens_np, blank_id)
@@ -571,8 +572,8 @@ def get_trellis(emission, tokens, blank_id=0):
     return trellis
 
 
-def backtrack(trellis, emission, tokens, blank_id=0):
-    if _HAS_NUMBA:
+def backtrack(trellis, emission, tokens, blank_id=0, fast_align=True):
+    if fast_align and _HAS_NUMBA:
         trellis_np = trellis.numpy() if torch.is_tensor(trellis) else trellis
         emission_np = (
             emission.detach().cpu().numpy().astype(np.float32)

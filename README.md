@@ -220,6 +220,21 @@ print(diarize_segments)
 print(result["segments"]) # segments are now assigned speaker IDs
 ```
 
+## Changelog 📝
+
+### 2026-12-29
+
+- Added an Electron desktop UI (`electron/`) for local transcription that selects audio through the native file dialog, configures common transcription options, and runs the existing WhisperX CLI as a local subprocess without uploading or copying audio.
+- Added Windows `start.bat` and `stop.bat` scripts for launching and stopping the desktop app.
+- Added a responsive wide-screen two-column layout and a system monitor overlay showing CPU, memory, GPU, and VRAM usage.
+- Added real percentage progress with elapsed time and estimated remaining time based on the CLI's `--print_progress` output.
+- Added automatic model selection based on available GPU VRAM or system memory, plus VRAM estimates when a model is selected manually.
+- Reworked the settings dialog into General, Environment, and About tabs with one-click environment diagnostics.
+- Added a live parsed-output panel (shown when the output format includes TXT and reconciled with the final TXT file on success) and daily file logging with configurable log directory and level.
+- Added the `--fast_align` CLI option to toggle Numba JIT-accelerated forced alignment (defaults to `True`; `False` forces the native PyTorch path).
+- Filtered known benign third-party warnings in the task environment and upgraded the bundled pyannote VAD checkpoint to Lightning 2.5.5 format.
+- Added the simplified Chinese README (`README-zh.md`), the design documents under `docs/`, and `tests/test_fast_align_option.py`.
+
 ## Demos 🚀
 
 [![Replicate (large-v3](https://img.shields.io/static/v1?label=Replicate+WhisperX+large-v3&message=Demo+%26+Cloud+API&color=blue)](https://replicate.com/victor-upmeet/whisperx)

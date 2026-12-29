@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhisperX 本地转写</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5v1M7.5 7.5v9M11 4v16M14.5 8v8M18 10v4"/></svg>
+        </div>
+        <div class="brand-copy">
+          <h1>WhisperX 本地转写</h1>
+          <p>本机音频 · 本地推理 · 不上传</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-monitor-toggle" class="btn btn-ghost btn-settings btn-monitor-toggle" type="button" aria-pressed="true" title="关闭监控浮框" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 12h3l2.2-5.5 4.2 11 2.6-7 1.7 1.5h3.3"/></svg>
+          <span>监控</span>
+        </button>
+        <button id="btn-open-settings" class="btn btn-ghost btn-settings" type="button" aria-haspopup="dialog" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h8M16 7h4M4 17h4M12 17h8M4 12h4M12 12h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="10" cy="12" r="2"/></svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="env-banner" class="env-banner" data-status="unchecked" aria-live="polite">
+      <span class="env-dot" aria-hidden="true"></span>
+      <div class="env-copy">
+        <strong id="env-summary">正在载入…</strong>
+        <span id="env-detail" class="env-detail"></span>
+      </div>
+      <div class="env-actions">
+        <button id="btn-env-retry" class="btn btn-ghost btn-xs" type="button" disabled>检查环境</button>
+        <button id="btn-env-settings" class="btn btn-ghost btn-xs" type="button" disabled>去设置</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="card config-card" aria-labelledby="config-title">
+        <div class="card-head">
+          <h2 id="config-title">音频与转写配置</h2>
+          <span class="card-note">音频保持原位，不复制、不上传</span>
+        </div>
+
+        <div id="audio-empty" class="audio-empty">
+          <button id="btn-select-audio" class="audio-picker" type="button" disabled>
+            <span class="picker-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5v1M7.5 7.5v9M11 4.5v15M14.5 8v8M18 10v4"/></svg>
+            </span>
+            <span class="picker-copy">
+              <strong>选择音频文件</strong>
+              <small>支持 MP3、WAV、M4A、FLAC 等常见格式</small>
+            </span>
+            <span class="picker-cta" aria-hidden="true">浏览…</span>
+          </button>
+        </div>
+
+        <div id="audio-selected" class="audio-selected" hidden>
+          <div class="file-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M9 17.5V6.5l9.5-2v10.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16" cy="15" r="2.5"/></svg>
+          </div>
+          <div class="file-info">
+            <div class="file-name-row">
+              <span id="audio-name" class="file-name"></span>
+              <span id="audio-size" class="file-meta"></span>
+            </div>
+            <div id="audio-dir" class="file-dir"></div>
+            <details class="path-details">
+              <summary>查看本机路径</summary>
+              <code id="audio-full-path"></code>
+            </details>
+          </div>
+          <button id="btn-change-audio" class="btn btn-secondary btn-sm" type="button" disabled>更换文件</button>
+        </div>
+
+        <div class="options-grid">
+          <label class="field field-language">
+            <span class="field-label">语言</span>
+            <select id="opt-language" disabled></select>
+          </label>
+          <div class="field field-model">
+            <label class="field-label" for="opt-model">模型</label>
+            <select id="opt-model" aria-describedby="model-hint" disabled></select>
+            <span id="model-hint" class="field-hint model-hint" hidden></span>
+          </div>
+          <label class="field field-device">
+            <span class="field-label">设备</span>
+            <select id="opt-device" disabled></select>
+          </label>
+          <label class="field field-format">
+            <span class="field-label">输出格式</span>
+            <select id="opt-format" disabled></select>
+          </label>
+          <div class="field field-output">
+            <span class="field-label">输出目录</span>
+            <div class="output-row">
+              <div id="output-path" class="output-path" data-state="empty" title="选择音频后自动使用其所在目录">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+                <span id="output-path-text" class="output-path-text">选择音频后自动使用其所在目录</span>
+                <span id="output-badge" class="badge" hidden>默认</span>
+              </div>
+              <button id="btn-select-output" class="btn btn-secondary btn-sm" type="button" disabled>更改…</button>
+              <button id="btn-reset-output" class="btn btn-ghost btn-sm" type="button" disabled hidden>恢复默认</button>
+            </div>
+            <p id="output-error" class="field-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="fast-align-block">
+          <label class="switch-row" for="opt-fast-align">
+            <span class="switch">
+              <input type="checkbox" id="opt-fast-align" disabled>
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+            <span class="switch-copy">
+              <strong>加速强制对齐</strong>
+              <small>启用 Numba JIT 加速强制对齐（长音频最高提速 30×–100×）；需要 Python 环境已安装 numba，未安装时自动回退到 PyTorch。</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="diarize-block">
+          <label class="switch-row" for="opt-diarize">
+            <span class="switch">
+              <input type="checkbox" id="opt-diarize" disabled>
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+            <span class="switch-copy">
+              <strong>说话人分离</strong>
+              <small>识别不同说话人并标注；需要本机已配置 Hugging Face 访问令牌（如 HF_TOKEN）。</small>
+            </span>
+          </label>
+          <div id="speaker-settings" class="speaker-grid" hidden>
+            <label class="field field-compact">
+              <span class="field-label">最少说话人数</span>
+              <input id="opt-min-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
+            </label>
+            <label class="field field-compact">
+              <span class="field-label">最多说话人数</span>
+              <input id="opt-max-speakers" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="自动" disabled>
+            </label>
+            <p id="speaker-error" class="field-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <p id="start-hint" class="action-hint">正在载入界面…</p>
+          <div class="action-buttons">
+            <button id="btn-stop" class="btn btn-danger-soft" type="button" hidden disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg>
+              <span id="btn-stop-label">停止任务</span>
+            </button>
+            <button id="btn-start" class="btn btn-primary btn-start" type="button" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></svg>
+              <span id="btn-start-label">开始转写</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card run-card" aria-labelledby="run-title">
+        <div class="run-head">
+          <div class="run-head-left">
+            <h2 id="run-title">运行状态</h2>
+            <span id="status-pill" class="status-pill" data-tone="neutral" aria-live="polite">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="status-label">等待选择音频</span>
+            </span>
+          </div>
+          <span id="task-elapsed" class="task-elapsed" hidden></span>
+        </div>
+
+        <div id="progress" class="progress" role="progressbar" aria-label="转写任务进行中" aria-valuemin="0" aria-valuemax="100" data-mode="indeterminate" hidden>
+          <div class="progress-bar"></div>
+        </div>
+
+        <div id="result-banner" class="result-banner" data-tone="success" hidden>
+          <div class="result-icon" aria-hidden="true">
+            <span class="result-icon-glyph result-icon-success">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+            </span>
+            <span class="result-icon-glyph result-icon-danger">
+              <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5"/><circle cx="12" cy="16" r=".8" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="result-icon-glyph result-icon-warn">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4"/><circle cx="12" cy="16.8" r=".8" fill="currentColor" stroke="none"/></svg>
+            </span>
+          </div>
+          <div class="result-body">
+            <strong id="result-title"></strong>
+            <p id="result-message"></p>
+            <div id="result-files" class="result-files" hidden></div>
+            <div id="result-output" class="result-output" hidden>
+              <span>输出目录</span>
+              <code id="result-output-path"></code>
+            </div>
+          </div>
+          <button id="btn-open-output" class="btn btn-secondary btn-sm" type="button" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+            <span>打开输出目录</span>
+          </button>
+        </div>
+
+        <section id="parsed-output-section" class="parsed-output" aria-labelledby="parsed-output-title" hidden>
+          <div class="parsed-output-head">
+            <h3 id="parsed-output-title">解析输出</h3>
+            <span id="parsed-output-meta" class="parsed-output-meta"></span>
+          </div>
+          <div id="parsed-output-view" class="parsed-output-view" role="region" aria-label="解析输出文本" tabindex="0">
+            <p id="parsed-output-empty" class="parsed-output-empty"></p>
+            <div id="parsed-output-text" class="parsed-output-text" hidden></div>
+          </div>
+        </section>
+
+        <div class="log-head">
+          <span>运行日志</span>
+          <span id="log-count" class="log-count">0 行</span>
+        </div>
+        <div id="log-view" class="log-view" role="log" aria-label="WhisperX 运行日志" aria-live="off" tabindex="0">
+          <div id="log-empty" class="log-empty">任务启动后，WhisperX 的输出会实时显示在这里。</div>
+          <div id="log-lines" class="log-lines"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V8a5 5 0 0 1 10 0v2"/><rect x="4.5" y="10" width="15" height="10" rx="2.5"/></svg>
+      <span>音频仅以本机路径传给 WhisperX CLI，不复制、不上传；模型由本地环境管理。</span>
+    </footer>
+  </div>
+
+  <aside id="monitor-panel" class="monitor-panel" aria-label="系统监控" data-collapsed="false" hidden>
+    <div class="monitor-head">
+      <span class="monitor-title">系统监控</span>
+      <button id="btn-monitor-collapse" class="monitor-collapse" type="button" aria-expanded="true" aria-controls="monitor-details" aria-label="折叠监控浮框" title="折叠监控浮框">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 14l6-6 6 6"/></svg>
+      </button>
+    </div>
+    <p id="monitor-summary" class="monitor-summary" hidden>CPU — · 内存 —</p>
+    <div id="monitor-details" class="monitor-details">
+      <div class="monitor-row" data-metric="cpu">
+        <span class="monitor-label">CPU 占用</span>
+        <span id="monitor-cpu" class="monitor-value">—</span>
+      </div>
+      <div class="monitor-row monitor-row-meter" data-metric="memory">
+        <div class="monitor-row-head">
+          <span class="monitor-label">内存</span>
+          <span id="monitor-memory" class="monitor-value">—</span>
+        </div>
+        <div class="monitor-meter" aria-hidden="true"><div id="monitor-memory-bar" class="monitor-meter-fill"></div></div>
+      </div>
+      <div class="monitor-row" data-metric="gpu">
+        <span class="monitor-label">GPU 利用率</span>
+        <span id="monitor-gpu" class="monitor-value">—</span>
+      </div>
+      <div class="monitor-row monitor-row-meter" data-metric="vram">
+        <div class="monitor-row-head">
+          <span class="monitor-label">显存</span>
+          <span id="monitor-vram" class="monitor-value">—</span>
+        </div>
+        <div class="monitor-meter" aria-hidden="true"><div id="monitor-vram-bar" class="monitor-meter-fill"></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <dialog id="settings-dialog" class="dialog settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">设置</p>
+        <h2 id="settings-title">设置</h2>
+      </div>
+      <button id="btn-settings-close-x" class="icon-btn" type="button" aria-label="关闭设置">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="settings-tabs" role="tablist" aria-label="设置分类">
+      <button id="settings-tab-general" class="settings-tab" type="button" role="tab" data-settings-tab="general" aria-controls="settings-panel-general" aria-selected="true">通用</button>
+      <button id="settings-tab-environment" class="settings-tab" type="button" role="tab" data-settings-tab="environment" aria-controls="settings-panel-environment" aria-selected="false" tabindex="-1">环境配置</button>
+      <button id="settings-tab-about" class="settings-tab" type="button" role="tab" data-settings-tab="about" aria-controls="settings-panel-about" aria-selected="false" tabindex="-1">关于</button>
+    </div>
+    <div class="dialog-body">
+      <section id="settings-panel-general" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
+        <p class="dialog-lead">调整界面显示与查看应用行为说明。这里的设置会即时生效并保存。</p>
+        <label class="switch-row settings-monitor-row" for="opt-monitor-enabled">
+          <span class="switch">
+            <input type="checkbox" id="opt-monitor-enabled" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+          </span>
+          <span class="switch-copy">
+            <strong>显示监控浮框</strong>
+            <small>在窗口右下角显示 CPU、内存与 NVIDIA GPU 占用；关闭后停止采样，可在顶栏随时重新开启。</small>
+          </span>
+        </label>
+        <div class="log-settings-block" aria-labelledby="log-settings-title">
+          <h3 id="log-settings-title">日志记录</h3>
+          <div class="setting-group">
+            <span class="field-label">日志位置</span>
+            <div class="output-row">
+              <div class="output-path" data-state="ready" title="当前日志目录">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+                <span id="settings-log-dir" class="output-path-text"></span>
+                <span id="settings-log-dir-badge" class="badge" hidden>默认</span>
+              </div>
+              <button id="btn-choose-log-dir" class="btn btn-secondary btn-sm" type="button">更改…</button>
+              <button id="btn-reset-log-dir" class="btn btn-ghost btn-sm" type="button" hidden>恢复默认</button>
+            </div>
+          </div>
+          <div class="setting-group">
+            <span class="field-label">今日日志文件</span>
+            <code id="settings-log-file" class="log-file-path"></code>
+            <p class="field-hint">每天按年月日新建文件，旧文件不会自动删除。</p>
+          </div>
+          <label class="field log-level-field" for="opt-log-level">
+            <span class="field-label">记录级别</span>
+            <select id="opt-log-level"></select>
+            <span class="field-hint">记录所选级别及更高级别；不改变 WhisperX 运行输出与界面日志。</span>
+          </label>
+          <p id="log-settings-error" class="field-error" role="alert" hidden></p>
+          <p id="log-write-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <div class="settings-notes">
+          <h3>行为说明</h3>
+          <ul>
+            <li>默认输出到音频所在目录；如果目录不可写，需要另选输出目录。</li>
+            <li>如果目标目录已有同名结果文件，开始前会请你确认，不会静默覆盖。</li>
+            <li>首次使用某个模型时，可能由本地 WhisperX 下载模型到其缓存目录。</li>
+            <li>停止任务会结束 Python 与 ffmpeg 子进程，已写出的结果可能不完整。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="settings-panel-environment" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-environment" data-settings-panel="environment" hidden>
+        <p class="dialog-lead">WhisperX 通过本地 Python 运行。请选择已安装 WhisperX 及其依赖的解释器；应用不会下载 Python、WhisperX 或模型。</p>
+
+        <div class="env-card">
+          <div class="env-card-head">
+            <strong id="settings-env-pill" class="env-status-text" data-status="unchecked">尚未检查</strong>
+            <button id="btn-check-env" class="btn btn-ghost btn-xs" type="button" disabled>重新检查</button>
+          </div>
+          <ul class="env-checks">
+            <li id="env-check-python" class="env-check" data-state="pending">
+              <span class="check-mark" aria-hidden="true">…</span>
+              <div class="env-check-copy"><strong>Python</strong><p id="env-check-python-detail">尚未检查</p></div>
+            </li>
+            <li id="env-check-whisperx" class="env-check" data-state="pending">
+              <span class="check-mark" aria-hidden="true">…</span>
+              <div class="env-check-copy"><strong>WhisperX CLI</strong><p id="env-check-whisperx-detail">尚未检查</p></div>
+            </li>
+            <li id="env-check-ffmpeg" class="env-check" data-state="pending">
+              <span class="check-mark" aria-hidden="true">…</span>
+              <div class="env-check-copy"><strong>ffmpeg</strong><p id="env-check-ffmpeg-detail">尚未检查</p></div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="setting-group">
+          <span class="field-label">Python 解释器</span>
+          <div class="python-path-row">
+            <code id="settings-python-path">未找到</code>
+            <span id="settings-python-source" class="badge" hidden></span>
+          </div>
+          <div class="setting-actions">
+            <button id="btn-choose-python" class="btn btn-secondary btn-sm" type="button" disabled>选择 Python…</button>
+            <button id="btn-reset-python" class="btn btn-ghost btn-sm" type="button" disabled>恢复自动检测</button>
+          </div>
+          <p id="settings-error" class="field-error" role="alert" hidden></p>
+          <p class="field-hint">自动检测顺序：项目 .venv → venv → PATH 中的 Python。检查只导入模块，不加载模型或下载权重。</p>
+        </div>
+
+        <div class="diagnostics-block">
+          <div class="diagnostics-head">
+            <div>
+              <h3>一键诊断</h3>
+              <p class="field-hint">逐项检查七项本地运行条件；不加载模型、不下载权重，结果只在当前会话显示，不写入磁盘。</p>
+            </div>
+            <button id="btn-run-diagnostics" class="btn btn-secondary btn-sm" type="button" disabled>一键诊断</button>
+          </div>
+          <p id="diagnostics-error" class="field-error" role="alert" hidden></p>
+          <div id="diagnostics-results" class="diagnostics-results" hidden>
+            <p id="diagnostics-summary" class="diagnostics-summary"></p>
+            <ul id="diagnostics-list" class="diagnostics-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings-panel-about" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-about" data-settings-panel="about" hidden>
+        <p class="dialog-lead">WhisperX Desktop 是 WhisperX 的本地桌面界面，所有音频处理都在本机完成。</p>
+        <div class="about-card">
+          <h3>应用信息</h3>
+          <dl class="about-list">
+            <div class="about-row"><dt>应用</dt><dd id="about-app-name">WhisperX Desktop</dd></div>
+            <div class="about-row"><dt>版本</dt><dd id="about-app-version">—</dd></div>
+            <div class="about-row"><dt>Electron</dt><dd id="about-electron-version">—</dd></div>
+            <div class="about-row"><dt>Node.js</dt><dd id="about-node-version">—</dd></div>
+            <div class="about-row"><dt>Chrome</dt><dd id="about-chrome-version">—</dd></div>
+            <div class="about-row"><dt>Python</dt><dd id="about-python-version">尚未检查</dd></div>
+            <div class="about-row"><dt>WhisperX</dt><dd id="about-whisperx-version">尚未检查</dd></div>
+          </dl>
+        </div>
+        <div class="about-block">
+          <h3>隐私说明</h3>
+          <p>音频文件仅以本机路径传给本地 WhisperX CLI，不复制、不上传，也不经过任何网络服务。转写结果只写入你选择的输出目录。</p>
+        </div>
+        <div class="about-block">
+          <h3>上游项目与许可</h3>
+          <p>转写引擎为 <strong>WhisperX</strong>（上游项目：github.com/m-bain/whisperX，BSD-2-Clause 许可）。本应用仅提供本地桌面界面，不修改 WhisperX 源码，也不向其环境添加额外 Python 依赖。</p>
+        </div>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">完成</button>
+    </div>
+  </dialog>
+
+  <dialog id="conflict-dialog" class="dialog conflict-dialog" aria-labelledby="conflict-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow eyebrow-danger">注意</p>
+        <h2 id="conflict-title">输出文件已存在</h2>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-lead">输出目录中已有以下同名结果文件。继续转写将覆盖这些文件，且无法撤销。</p>
+      <ul id="conflict-list" class="conflict-list"></ul>
+    </div>
+    <div class="dialog-foot">
+      <button id="btn-conflict-cancel" class="btn btn-ghost btn-sm" type="button">取消</button>
+      <button id="btn-conflict-confirm" class="btn btn-danger btn-sm" type="button">覆盖并继续</button>
+    </div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

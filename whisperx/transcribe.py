@@ -43,6 +43,7 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
     align_model: str = args.pop("align_model")
     interpolate_method: str = args.pop("interpolate_method")
     no_align: bool = args.pop("no_align")
+    fast_align: bool = args.pop("fast_align", True)
     task: str = args.pop("task")
     if task == "translate":
         # translation cannot be aligned
@@ -198,6 +199,7 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
                     interpolate_method=interpolate_method,
                     return_char_alignments=return_char_alignments,
                     print_progress=print_progress,
+                    fast_align=fast_align,
                 )
 
             results.append((result, audio_path))

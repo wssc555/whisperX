@@ -1,0 +1,19 @@
+{
+  "name": "whisperx-desktop",
+  "productName": "WhisperX Desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Electron UI for WhisperX transcription",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/cli.test.js test/environment.test.js test/settings.test.js test/logger.test.js test/controller.test.js test/monitor.test.js",
+    "test:e2e": "electron test/e2e-smoke.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}
