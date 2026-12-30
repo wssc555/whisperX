@@ -8,6 +8,7 @@ permissions: {}
 
 jobs:
   build:
+    if: github.event.release.tag_name != 'desktop-latest'
     runs-on: ubuntu-latest
     permissions:
       contents: write

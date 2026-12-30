@@ -4,16 +4,61 @@
   "version": "0.1.0",
   "private": true,
   "description": "Local Electron UI for WhisperX transcription",
+  "author": "WhisperX",
   "main": "main/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/cli.test.js test/environment.test.js test/settings.test.js test/logger.test.js test/controller.test.js test/monitor.test.js",
-    "test:e2e": "electron test/e2e-smoke.js"
+    "test:e2e": "electron test/e2e-smoke.js",
+    "build:win": "electron-builder --win --x64 --publish never",
+    "build:mac": "electron-builder --mac --publish never"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "devDependencies": {
-    "electron": "45.8.2"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.whisperx.desktop",
+    "productName": "WhisperX Desktop",
+    "asar": true,
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "compression": "normal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**/*",
+      "renderer/**/*",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": ["nsis", "msi", "portable", "zip"],
+      "artifactName": "${name}-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${name}-${version}-win-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${name}-${version}-win-${arch}-portable.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "gatekeeperAssess": false,
+      "artifactName": "${name}-${version}-mac-${arch}.${ext}"
+    }
   }
 }
